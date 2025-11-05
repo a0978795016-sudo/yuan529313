@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<!-- ✅ 修改網站標題位置 -->
+<title>喜好填滿瓶子｜v1.8 簡約版（直覺拖曳＋縱排按鈕）</title>
+<style>
+/* ===== 字體（離線）——把 jf-openhuninn-2.1.ttf 放在同資料夾 ===== */
+@font-face{ font-family:"Huninn"; src:url("./jf-openhuninn-2.1.ttf") format("truetype"); font-weight:400; font-style:normal; font-display:swap; }
+/* ✅ 全站主色、背景色、字體大小、瓶子顏色都在這裡改 */
+:root{
+  --ui-scale:1.28; /* 放大整體 UI */ /* ✅ 提高整體 UI 尺度 */
+  --font-body:"Huninn","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --font-title:"Huninn","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --bg:#fff6fb; --card:#ffffff; --ink:#3a3640; --muted:#867d91; --accent:#ff86b6; --bg2:#f0f6ff; --card-border:rgba(0,0,0,.06); --line:rgba(0,0,0,.12); --btn-bg:#ffe3ef; --btn-border:rgba(255,134,182,.55); --accent-1:#ffc3dc; --accent-2:#ffb0d1; --danger:#ff6b6b; --bubble-bg:rgba(255,255,255,.95); --bubble-border:rgba(0,0,0,.12);
+  --like1:#5dd39e; --like2:#c8f7e2; --unk1:#9aa6ff; --unk2:#e2e6ff; --dis1:#ff8a8a; --dis2:#ffe0e0;
+  --grid-gap:14px; --radius:18px; --shadow:0 10px 28px rgba(255,134,182,.2);
+}
+*{box-sizing:border-box}
+html,body{margin:0; font-family:"Huninn","PingFang TC","Microsoft JhengHei",system-ui,sans-serif; color:var(--ink); background:linear-gradient(160deg,var(--bg),var(--bg2) 80%) fixed; -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; font-synthesis:none; font-size:calc(14px * var(--ui-scale)); }
+body{margin:0; font-family:"Huninn","PingFang TC","Microsoft JhengHei",system-ui,sans-serif; color:var(--ink); background:linear-gradient(160deg,var(--bg),var(--bg2) 80%) fixed; -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; font-synthesis:none; font-size:calc(14px * var(--ui-scale));  color:var(--ink); background:linear-gradient(160deg,var(--bg),#f0f6ff 80%) fixed; -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; font-synthesis:none; font-size:calc(14px * var(--ui-scale)); }
+header{position:sticky; top:0; z-index:5; background:rgba(255,255,255,.6); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); border-bottom:1px solid rgba(0,0,0,.06)}
+.wrap{max-width:1120px; margin:0 auto; padding:18px 16px}
+.row{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+h1{margin:0 0 6px; font:700 calc(24px * var(--ui-scale))/1 var(--font-title); letter-spacing:.4px}
+.sub{color:var(--muted); font-size:13px}
+button{font:600 calc(13px * var(--ui-scale))/1 var(--font-title); letter-spacing:.2px; background:var(--btn-bg); color:var(--ink); border:1px solid var(--btn-border); padding:calc(7px * var(--ui-scale)) calc(10px * var(--ui-scale)); border-radius:10px; cursor:pointer; box-shadow:var(--shadow); transition:.08s transform;}
+button:hover{transform:translateY(-1px)}
+button:disabled{opacity:.6; cursor:not-allowed}
+.accent{background:linear-gradient(180deg,var(--accent-1),var(--accent-2)); border-color:var(--accent)}
+.danger{border-color:var(--danger); color:var(--danger); background:transparent}
+main{max-width:1120px; margin:16px auto; padding:0 16px 64px}
+/* 🔒 僅影響「瓶子列表」的版面，不動上方輸入卡片 */
+#editor.panel{display:grid; gap:6px; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); justify-items:center}
+/* 保持結果區和其他區塊不受影響 */
+.panel{display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.card{background:var(--card); border:1px solid var(--card-border); border-radius:14px; padding:14px; box-shadow:0 4px 14px rgba(0,0,0,.04)}
+/* 只縮小瓶子卡片本身，不影響上方輸入那張卡 */
+#editor .card{width:150px; padding:10px; box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.mut{color:var(--muted); font-size:12px}
+.item{display:grid; grid-template-columns:1fr; gap:6px; align-items:start}
+.name{display:grid; justify-items:center; gap:6px; text-align:center; position:relative}
+.name-title{font:700 calc(15px * var(--ui-scale))/1.2 var(--font-title); letter-spacing:.2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.controls{display:grid; gap:12px; align-content:start}
+.seg{display:grid; grid-template-columns:1fr; gap:4px}
+.seg .on{outline:2px solid var(--accent)}
+/* 隱藏傳統滑桿（以防干擾） */
+.range-row{display:none!important}
+.pct{min-width:72px; text-align:center; padding:6px; background:var(--card); border:1px solid var(--card-border); border-radius:999px; font-variant-numeric:tabular-nums; font-size:calc(11px * var(--ui-scale));}
+.pct-static{justify-self:center; font-size:calc(12px * var(--ui-scale)); padding:4px 8px; border-radius:999px; background:var(--card); border:1px solid var(--card-border)}
+.actions{display:none !important}
+.results-grid{display:flex; flex-wrap:wrap; gap:8px; justify-content:center;}
+.result-card{background:transparent; border:none; box-shadow:none; padding:4px; display:grid; justify-items:center; gap:4px;}
+.result-name{font:700 calc(18px * var(--ui-scale))/1.25 var(--font-title); text-align:center}
+.rank{font-size:12px; color:var(--muted)}
+.footer-hint{margin-top:12px; color:var(--muted); font-size:12px; text-align:center}
+.split{height:1px; background:linear-gradient(90deg,transparent,var(--line),transparent); margin:14px 0}
+.hidden{display:none !important}
+.input-inline{display:flex; gap:8px; flex-wrap:wrap}
+.input-inline input[type=text]{flex:1; min-width:220px; background:var(--card); border:1px solid var(--card-border); color:var(--ink); border-radius:12px; padding:10px 12px}
+/* 玻璃罐容器（加強觸控穩定） */
+.jar{width:100px; height:150px; display:grid; justify-items:center; user-select:none; touch-action:none}
+.jar svg{width:100px; height:150px; display:block; cursor:ns-resize}
+/* 拖曳百分比泡泡 */
+.pct-bubble{position:absolute; left:50%; top:40px; padding:4px 8px; background:var(--bubble-bg); border-radius:12px; font-size:12px; border:1px solid var(--bubble-border); pointer-events:none; transform:translate(-50%,-120%); opacity:0; transition:opacity .15s}
+/* 強制主要標題/內文/按鈕皆使用 Huninn，避免變數或主題影響 */
+h1, .name-title, .result-name, button, .sub, .mut, input, .pct, .pct-static { font-family:"Huninn","PingFang TC","Microsoft JhengHei",system-ui,sans-serif !important; }
+
+/* ===== 結果區（大框＋標題） ===== */
+.results-box{ background:var(--card); border:1px solid var(--card-border); border-radius:var(--radius); padding:16px; }
+.results-title{ text-align:center; font-weight:800; font-family:"Huninn","PingFang TC","Microsoft JhengHei",system-ui,sans-serif; font-size:calc(28px * var(--ui-scale)); margin-bottom:12px; }
+.results-grid{display:flex; flex-wrap:wrap; gap:8px; justify-content:center;}
+/* 結果區字級調整 */
+.result-name{font:700 calc(18px * var(--ui-scale))/1.25 var(--font-title); text-align:center}
+.pct{min-width:72px; text-align:center; padding:6px; background:var(--card); border:1px solid var(--card-border); border-radius:999px; font-variant-numeric:tabular-nums; font-size:calc(11px * var(--ui-scale));}
+.rank{font-size:11px;}
+
+@media (max-width:640px){
+  .panel{grid-template-columns:1fr}
+  .item{grid-template-columns:1fr; justify-items:center}
+  .jar{width:130px; height:180px}
+  .jar svg{width:130px; height:180px}
+  button{padding:12px 14px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>喜好填滿瓶子 <span class="mut">— v1.7.1 LOCKDOWN（拖曳填充＋泡泡＋手機長按）</span></h1>
+    <div class="row"><div class="sub">拖曳瓶子調整喜歡％；手機長按 0.3s 再拖曳。未知/不喜歡會整罐填滿對應顏色。</div></div>
+  </div>
+  <!-- 🎨 主題切換按鈕 -->
+  <button id="themeToggle" style="position:fixed; top:12px; right:12px; z-index:99; padding:8px 12px; border-radius:10px; background:#fff; border:1px solid rgba(0,0,0,.1); box-shadow:0 4px 10px rgba(0,0,0,.15); cursor:pointer; font-size:14px">🎨 主題</button>
+</header>
+<main>
+  <section class="card">
+    <!-- 🧑‍💻 使用者名稱輸入欄 -->
+    <div style="margin-bottom:10px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <input id="userName" type="text" placeholder="輸入你的名字，例：小花" style="flex:1; min-width:200px; background:var(--card); border:1px solid var(--card-border); color:var(--ink); border-radius:12px; padding:10px 12px;" />
+    </div>
+    <div class="input-inline" style="flex:1">
+      <input id="newName" type="text" placeholder="輸入新項目名稱，例如：抹茶、旅行、寫作…" />
+      <button id="addBtn" class="accent">＋新增項目</button>
+      <button id="resetBtn" class="danger">清空所有選擇</button>
+      <button id="previewBtn">預覽結果</button>
+      <button id="downloadBtn" class="accent">下載結果 PNG</button>
+    </div>
+  </section>
+  <div style="height:12px"></div>
+  <section id="editor" class="panel"></section>
+  <div class="split"></div>
+  <section id="results" class="hidden">
+    <div id="resultsBox" class="results-box">
+      <div id="resultsTitle" class="results-title">結果總覽</div>
+      <div id="resultsGrid" class="results-grid"></div>
+    </div>
+    <div class="footer-hint">提示：按「下載結果 PNG」可把下方這一塊轉成圖片存起來（需連網一次）。</div>
+  </section>
+</main>
+<script>
+(() => {
+  // ===== 穩定的本地儲存 key（避免舊版衝突） =====
+  const LS_KEY = 'pref-bottles-v171';
+  const LOAD_MODE = 'fresh'; // 'fresh'：每次都用 initialItems；'persist'：讀寫 localStorage
+  // ✅ 預設顯示的項目（可自由修改、增刪）
+  const initialItems = [
+    {name:'抹茶', choice:'unknown', likeValue:60},
+    {name:'旅行', choice:'like', likeValue:80},
+    {name:'寫作', choice:'dislike', likeValue:0},
+    {name:'咖啡', choice:'like', likeValue:65}
+  ];
+  const saved = (()=>{ if(LOAD_MODE!=='persist') return null; try{ const j = JSON.parse(localStorage.getItem(LS_KEY)); return Array.isArray(j)? j : null; }catch(_){ return null } })();
+  const state = { items: JSON.parse(JSON.stringify(saved || initialItems)) }; // 深拷貝，避免直接改到初始陣列
+  const editor = document.getElementById('editor');
+  const results = document.getElementById('results');
+  const resultsGrid = document.getElementById('resultsGrid');
+  const persist = LOAD_MODE==='persist'
+    ? () => localStorage.setItem(LS_KEY, JSON.stringify(state.items))
+    : () => {};
+  if(LOAD_MODE==='fresh'){ try{ localStorage.removeItem(LS_KEY); }catch(_){} }
+
+  // ===== 玻璃罐（梅森罐：平底＋圓角，粉色粗邊） =====
+  // ✅ 玻璃瓶 SVG 繪製（瓶子外型、玻璃線條、液體顏色設定）
+  function createJarSVG(id, choice, likeValue){
+    const svgNS='http://www.w3.org/2000/svg';
+    const box=document.createElement('div'); box.className='jar'; box.style.position='relative';
+    const bubble=document.createElement('div'); bubble.className='pct-bubble'; bubble.textContent=(likeValue??0)+'%'; box.appendChild(bubble);
+
+    const svg=document.createElementNS(svgNS,'svg'); svg.setAttribute('viewBox','0 0 220 300'); box.appendChild(svg);
+    const defs=document.createElementNS(svgNS,'defs'); svg.appendChild(defs);
+
+    const jarPathD=['M70,36','C70,26 150,26 150,36','L150,56','C166,60 176,72 178,92','L178,218','Q178,238 158,238','L62,238','Q42,238 42,218','L42,92','C44,72 54,60 70,56','Z'].join(' ');
+
+    const clip=document.createElementNS(svgNS,'clipPath'); clip.setAttribute('id',`jarClip-${id}`);
+    const clipPath=document.createElementNS(svgNS,'path'); clipPath.setAttribute('d',jarPathD); clip.appendChild(clipPath); defs.appendChild(clip);
+
+    function mkGrad(idSuffix, c1Var, c2Var){ const g=document.createElementNS(svgNS,'linearGradient'); g.setAttribute('id',idSuffix); g.setAttribute('x1','0'); g.setAttribute('y1','0'); g.setAttribute('x2','0'); g.setAttribute('y2','1'); const a=document.createElementNS(svgNS,'stop'); a.setAttribute('offset','0%'); a.setAttribute('stop-color',`var(${c2Var})`); const b=document.createElementNS(svgNS,'stop'); b.setAttribute('offset','100%'); b.setAttribute('stop-color',`var(${c1Var})`); g.appendChild(a); g.appendChild(b); return g; }
+    defs.appendChild(mkGrad(`jarGradLike-${id}`,'--like1','--like2'));
+    defs.appendChild(mkGrad(`jarGradUnk-${id}`,'--unk1','--unk2'));
+    defs.appendChild(mkGrad(`jarGradDis-${id}`,'--dis1','--dis2'));
+
+    const innerTop=64, innerBottom=238, range=innerBottom-innerTop;
+    const liquid=document.createElementNS(svgNS,'rect'); liquid.setAttribute('x','42'); liquid.setAttribute('clip-path',`url(#jarClip-${id})`); svg.appendChild(liquid);
+
+    const outline=document.createElementNS(svgNS,'path'); outline.setAttribute('d',jarPathD); outline.setAttribute('fill','none'); outline.setAttribute('stroke','var(--accent)'); outline.setAttribute('stroke-width','4'); outline.setAttribute('stroke-linecap','round'); outline.setAttribute('stroke-linejoin','round'); svg.appendChild(outline);
+    const rim=(y,w)=>{ const p=document.createElementNS(svgNS,'path'); p.setAttribute('d',`M70,${y} C70,${y-10} 150,${y-10} 150,${y}`); p.setAttribute('fill','none'); p.setAttribute('stroke','var(--accent)'); p.setAttribute('stroke-width',w); return p; };
+    svg.appendChild(rim(36,3)); svg.appendChild(rim(44,2)); svg.appendChild(rim(52,2));
+
+    function setLevel(ch,val){
+      let h=0, y=innerBottom, fill=`url(#jarGradUnk-${id})`;
+      if(ch==='like'){
+        const v=Math.max(0,Math.min(100,Number(val||0))); h=(v/100)*range; y=innerBottom-h; fill=`url(#jarGradLike-${id})`; bubble.textContent=v+'%';
+      }else if(ch==='dislike'){ h=range; y=innerTop; fill=`url(#jarGradDis-${id})`; }
+      else { h=range; y=innerTop; fill=`url(#jarGradUnk-${id})`; }
+      liquid.setAttribute('y',y); liquid.setAttribute('width','136'); liquid.setAttribute('height',h+2); liquid.setAttribute('fill',fill);
+    }
+    setLevel(choice, likeValue);
+
+    // 互動：拖曳瓶內改百分比；手機長按 300ms 啟動
+    const hit=document.createElementNS(svgNS,'rect'); hit.setAttribute('x','42'); hit.setAttribute('y', innerTop); hit.setAttribute('width','136'); hit.setAttribute('height', range); hit.setAttribute('fill','transparent'); hit.setAttribute('clip-path',`url(#jarClip-${id})`); svg.appendChild(hit);
+
+    let dragging=false, pressTimer=null;
+    const clientYToPercent=(clientY)=>{ const pt=svg.createSVGPoint(); pt.x=0; pt.y=clientY; const m=svg.getScreenCTM(); if(!m) return 0; const loc=pt.matrixTransform(m.inverse()); const y=Math.max(innerTop,Math.min(innerBottom,loc.y)); return Math.round(((innerBottom-y)/range)*100); };
+    const applyLike=(v)=>{ setLevel('like',v); bubble.style.opacity='1'; if(box.onChange) box.onChange(v); };
+    const startDrag=(clientY)=>{ dragging=true; applyLike(clientYToPercent(clientY)); };
+    const endDrag=()=>{ dragging=false; bubble.style.opacity='0'; if(pressTimer){ clearTimeout(pressTimer); pressTimer=null; } };
+
+    // pointer（桌機）
+    hit.addEventListener('pointerdown', (e)=>{ e.preventDefault(); startDrag(e.clientY); });
+    svg.addEventListener('pointermove', (e)=>{ if(!dragging) return; e.preventDefault(); applyLike(clientYToPercent(e.clientY)); });
+    window.addEventListener('pointerup', endDrag);
+
+    // touch（手機長按 300ms）
+    hit.addEventListener('touchstart', (e)=>{ if(pressTimer) clearTimeout(pressTimer); pressTimer=setTimeout(()=>{ const t=e.touches&&e.touches[0]; if(!t) return; startDrag(t.clientY); },300); }, {passive:false});
+    svg.addEventListener('touchmove', (e)=>{ if(!dragging) return; e.preventDefault(); const t=e.touches&&e.touches[0]; if(!t) return; applyLike(clientYToPercent(t.clientY)); }, {passive:false});
+    window.addEventListener('touchend', endDrag, {passive:true});
+
+    box.update=(ch,val)=> setLevel(ch,val);
+    box.onChange=null; // 由外部接收
+    return box;
+  }
+
+  // ===== 單一卡片 =====
+  function ItemCard(idx, item){
+    const card=document.createElement('div'); card.className='card';
+    const row=document.createElement('div'); row.className='item';
+
+    const nameBox=document.createElement('div'); nameBox.className='name';
+    const jar=createJarSVG('e'+idx, item.choice, item.likeValue);
+    let pctStatic; // 固定顯示百分比徽章
+    function updatePct(){
+      pctStatic.textContent = item.choice==='like' ? (`喜歡：${item.likeValue||0}%`) : (item.choice==='dislike' ? '不喜歡' : '未知');
+    }
+    jar.onChange=(v)=>{ item.choice='like'; item.likeValue=v; persist(); updatePct(); };
+
+    const title=document.createElement('div'); title.className='name-title'; title.textContent=item.name;
+    nameBox.appendChild(jar); nameBox.appendChild(title);
+
+    const controls=document.createElement('div'); controls.className='controls';
+
+    // 三段式縱排按鈕
+    const seg=document.createElement('div'); seg.className='seg';
+    const btnLike=document.createElement('button'); btnLike.textContent='👍 喜歡';
+    const btnUnk=document.createElement('button'); btnUnk.textContent='❔ 未知';
+    const btnDis=document.createElement('button'); btnDis.textContent='👎 不喜歡';
+
+    function setSegActive(){
+      [btnLike,btnUnk,btnDis].forEach(b=>b.classList.remove('on'));
+      if(item.choice==='like') btnLike.classList.add('on');
+      else if(item.choice==='dislike') btnDis.classList.add('on');
+      else btnUnk.classList.add('on');
+    }
+
+    btnLike.addEventListener('click',()=>{ item.choice='like'; if(item.likeValue==null) item.likeValue=60; persist(); jar.update(item.choice,item.likeValue); setSegActive(); updatePct(); renderResults(); });
+    btnUnk.addEventListener('click',()=>{ item.choice='unknown'; persist(); jar.update(item.choice,item.likeValue); setSegActive(); updatePct(); renderResults(); });
+    btnDis.addEventListener('click',()=>{ item.choice='dislike'; persist(); jar.update(item.choice,item.likeValue); setSegActive(); updatePct(); renderResults(); });
+
+    seg.appendChild(btnLike); seg.appendChild(btnUnk); seg.appendChild(btnDis);
+
+    pctStatic=document.createElement('div'); pctStatic.className='pct-static'; updatePct();
+
+    controls.appendChild(seg);
+    controls.appendChild(pctStatic);
+
+    row.appendChild(nameBox); row.appendChild(controls); card.appendChild(row);
+    setSegActive();
+    return card;
+  }
+
+  // ===== 渲染 =====
+  // ✅ 產生瓶子列表（顯示所有項目的區域）
+  function renderEditor(){ editor.innerHTML=''; if(state.items.length===0){ const empty=document.createElement('div'); empty.className='card'; empty.innerHTML='<div class="mut">目前沒有項目，請先新增。</div>'; editor.appendChild(empty); return; } state.items.forEach((it,idx)=> editor.appendChild(ItemCard(idx,it))); }
+  function renderResults(){ updateResultTitle(); try{updateResultTitle();}catch(_){}; resultsGrid.innerHTML=''; const order={like:2,unknown:1,dislike:0}; const sorted=[...state.items].sort((a,b)=>{ const ar=order[a.choice||'unknown']; const br=order[b.choice||'unknown']; if(br!==ar) return br-ar; if(a.choice==='like'&&b.choice==='like') return (b.likeValue||0)-(a.likeValue||0); return (a.name||'').localeCompare(b.name||''); }); sorted.forEach((it,i)=>{ const card=document.createElement('div'); card.className='result-card'; const jar=createJarSVG('r'+i,it.choice,it.likeValue); const name=document.createElement('div'); name.className='result-name'; name.textContent=it.name; const tag=document.createElement('div'); tag.className='pct'; tag.textContent= it.choice==='like'? `喜歡：${it.likeValue||0}%` : (it.choice==='dislike'? '不喜歡' : '未知'); const rank=document.createElement('div'); rank.className='rank'; rank.textContent='#'+(i+1); card.appendChild(jar); card.appendChild(name); card.appendChild(tag); card.appendChild(rank); resultsGrid.appendChild(card); }); }
+
+  // ===== 綁定 UI =====
+  // ✅ 「新增項目」按鈕事件
+  document.getElementById('addBtn').addEventListener('click', ()=>{ const inp=document.getElementById('newName'); const name=(inp.value||'').trim(); if(!name){ inp.focus(); return;} state.items.push({name, choice:'unknown', likeValue:60}); inp.value=''; persist(); renderEditor(); renderResults(); });
+  // ✅ 「清空所有選擇」按鈕事件
+  document.getElementById('resetBtn').addEventListener('click', ()=>{ if(confirm('要把所有選擇清空嗎？（不會變更項目清單）')){ state.items.forEach(it=>{ it.choice='unknown'; it.likeValue=60; }); persist(); renderEditor(); renderResults(); }});
+  // ✅ 「預覽/隱藏結果」按鈕事件
+  // ✅ 更新標題
+  function updateResultTitle(){
+    const name = (document.getElementById('userName')?.value || '').trim();
+    const t1 = document.getElementById('resultTitle'); // 舊標題（若仍存在）
+    const t2 = document.getElementById('resultsTitle'); // 新的大框內標題
+    const text = name ? `${name}的喜好瓶` : '結果總覽';
+    if(t1) t1.textContent = text;
+    if(t2) t2.textContent = text;
+  }
+
+  document.getElementById('userName').addEventListener('input', updateResultTitle);
+
+  document.getElementById('previewBtn').addEventListener('click', ()=>{ if(results.classList.contains('hidden')){ results.classList.remove('hidden'); renderResults(); document.getElementById('previewBtn').textContent='隱藏結果'; } else { results.classList.add('hidden'); document.getElementById('previewBtn').textContent='預覽結果'; }});
+  // ✅ 「下載結果 PNG」按鈕事件
+  document.getElementById('downloadBtn').addEventListener('click', async ()=>{
+    if(typeof html2canvas==='undefined'){
+      const s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'; s.onload=()=> downloadResults(); s.onerror=()=> alert('目前沒有網路或被阻擋，無法載入下載圖片所需的元件。其餘功能可正常使用。'); document.body.appendChild(s); return;
+    }
+    downloadResults();
+  });
+  async function downloadResults(){ updateResultTitle(); const wasHidden=results.classList.contains('hidden'); if(wasHidden){ results.classList.remove('hidden'); renderResults(); } results.scrollIntoView({behavior:'instant', block:'start'}); const canvas=await html2canvas(results,{backgroundColor:getComputedStyle(document.body).getPropertyValue('--bg')||'#ffffff', scale:2, useCORS:true}); const link=document.createElement('a'); const ts=new Date().toISOString().replace(/[:.]/g,'-'); link.download=`喜好結果_${ts}.png`; link.href=canvas.toDataURL('image/png'); link.click(); if(wasHidden){ results.classList.add('hidden'); } }
+
+  // 🎨 ===== 主題設定 =====
+  const themes = [
+    {
+      name:'粉嫩柔和',
+      bg:'#fff6fb', bg2:'#f0f6ff',
+      card:'#ffffff', cardBorder:'rgba(0,0,0,.06)',
+      ink:'#3a3640', muted:'#867d91', line:'rgba(0,0,0,.12)',
+      accent:'#ff86b6', accent1:'#ffc3dc', accent2:'#ffb0d1',
+      btnBg:'#ffe3ef', btnBorder:'rgba(255,134,182,.55)', danger:'#ff6b6b',
+      bubbleBg:'rgba(255,255,255,.95)', bubbleBorder:'rgba(0,0,0,.12)',
+      like1:'#5dd39e', like2:'#c8f7e2', unk1:'#9aa6ff', unk2:'#e2e6ff', dis1:'#ff8a8a', dis2:'#ffe0e0'
+    },
+    {
+      name:'薄荷奶油',
+      bg:'#e9fff7', bg2:'#f3fffb',
+      card:'#ffffff', cardBorder:'rgba(0,0,0,.08)',
+      ink:'#255b4a', muted:'#5a7a70', line:'rgba(37,91,74,.18)',
+      accent:'#33c69a', accent1:'#baffea', accent2:'#76e5c7',
+      btnBg:'#e6fff6', btnBorder:'rgba(51,198,154,.5)', danger:'#ff7f7f',
+      bubbleBg:'rgba(255,255,255,.95)', bubbleBorder:'rgba(37,91,74,.25)',
+      like1:'#33c69a', like2:'#baffea', unk1:'#7faaff', unk2:'#e4f0ff', dis1:'#ff9999', dis2:'#ffe5e5'
+    },
+    {
+      name:'星空夜藍',
+      bg:'#001e3c', bg2:'#002b5c',
+      card:'#07243d', cardBorder:'rgba(255,255,255,.12)',
+      ink:'#e8efff', muted:'#9bb3d9', line:'rgba(255,255,255,.22)',
+      accent:'#6bb6ff', accent1:'#1e4d7a', accent2:'#3c7db3',
+      btnBg:'#0c2c4b', btnBorder:'rgba(107,182,255,.55)', danger:'#ff8a8a',
+      bubbleBg:'rgba(0,0,0,.35)', bubbleBorder:'rgba(255,255,255,.25)',
+      like1:'#4de0c9', like2:'#003b4f', unk1:'#6bb6ff', unk2:'#00264d', dis1:'#ff7a7a', dis2:'#2b0000'
+    },
+    {
+      name:'奶油米白',
+      bg:'#fffef7', bg2:'#fffbea',
+      card:'#ffffff', cardBorder:'rgba(0,0,0,.06)',
+      ink:'#4b4538', muted:'#807768', line:'rgba(75,69,56,.15)',
+      accent:'#e6b86b', accent1:'#ffe2a8', accent2:'#f5c97a',
+      btnBg:'#fff4da', btnBorder:'rgba(230,184,107,.55)', danger:'#e57373',
+      bubbleBg:'rgba(255,255,255,.95)', bubbleBorder:'rgba(0,0,0,.12)',
+      like1:'#7bc67b', like2:'#d7f3d7', unk1:'#7aa8ff', unk2:'#dce8ff', dis1:'#ed8686', dis2:'#ffe6e6'
+    }
+  ];
+  let themeIndex = 0;
+  function applyThemePreset(t){
+    const setVar = (k,v)=> document.documentElement.style.setProperty(k,v);
+    if(!t) return;
+    setVar('--bg', t.bg); setVar('--bg2', t.bg2 || t.bg);
+    setVar('--card', t.card || '#ffffff'); setVar('--card-border', t.cardBorder || 'rgba(0,0,0,.06)');
+    setVar('--ink', t.ink); setVar('--muted', t.muted || '#867d91'); setVar('--line', t.line || 'rgba(0,0,0,.12)');
+    setVar('--accent', t.accent); setVar('--accent-1', t.accent1 || t.accent); setVar('--accent-2', t.accent2 || t.accent);
+    setVar('--btn-bg', t.btnBg || '#ffe3ef'); setVar('--btn-border', t.btnBorder || 'rgba(255,134,182,.55)'); setVar('--danger', t.danger || '#ff6b6b');
+    setVar('--bubble-bg', t.bubbleBg || 'rgba(255,255,255,.95)'); setVar('--bubble-border', t.bubbleBorder || 'rgba(0,0,0,.12)');
+    setVar('--like1', t.like1); setVar('--like2', t.like2); setVar('--unk1', t.unk1); setVar('--unk2', t.unk2); setVar('--dis1', t.dis1); setVar('--dis2', t.dis2);
+  }
+  const themeToggle = document.getElementById('themeToggle');
+if (themeToggle) {
+  themeToggle.addEventListener('click', ()=>{
+    themeIndex = (themeIndex + 1) % themes.length;
+    applyThemePreset(themes[themeIndex]);
+    themeToggle.textContent = `🎨 ${themes[themeIndex].name}`;
+  });
+  themeToggle.textContent = `🎨 ${themes[0].name}`;
+}
+if(themeToggle) themeToggle.textContent = `🎨 ${themes[0].name}`;
+  applyThemePreset(themes[0]);
+
+  // 初始渲染
+  renderEditor();
+})();
+</script>
+</body>
+</html>
